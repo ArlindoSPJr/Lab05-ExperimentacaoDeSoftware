@@ -300,7 +300,38 @@ Esta seção reúne o que limita o estudo como um todo. A tabela das 21 ameaças
 
 ## 9. O que o estudo mostrou?
 
-> _Pendente: #27 (A-11) — conclusão: o que o estudo mostrou._
+A pergunta era se o desempenho e a acessibilidade do site do Mercado Livre variam com o perfil, o tipo de página e o horário, e se a medição sintética reflete a experiência real. Os números abaixo vêm de [`tabela_hipoteses.csv`](../analysis/out/tabela_hipoteses.csv), [`relatorio.md`](../analysis/out/relatorio.md), [`sensibilidade_desktop.csv`](../analysis/out/sensibilidade_desktop.csv) e [`cliffs_delta.csv`](../analysis/out/cliffs_delta.csv). Os testes são bilaterais, com Holm sobre os 5 primários (α = 0,05). A força da evidência de cada hipótese segue a [§4](#4-classificação-nas-7-categorias-de-pesquisa).
+
+### 9.1 Hipótese por hipótese
+
+| | Em linguagem simples | Estatística | p (Holm) | Tamanho de efeito (IC 95%) | Evidência |
+|---|---|---|---|---|---|
+| **H1** | O perfil móvel carrega bem mais devagar que o desktop | modelo misto, n = 827 medições | < 0,001 (< 0,001) | razão móvel/desktop = **3,58** (3,44 a 3,72); Cliff's delta = 1,00 (1,00 a 1,00) | forte, mas em parte por construção |
+| **H2** | No móvel, **não dá para dizer** se o LCP muda com o tipo de página | Kruskal-Wallis, H = 1,27, n = 18 URLs | 0,529 (0,529) | ε² = 0,075 (0,006 a 0,651) | fraca: inconclusivo |
+| **H3** | Não se achou piora do TTFB no pico | modelo misto, n = 827 medições | 0,233 (0,466) | razão pico/madrugada = **1,047** (0,971 a 1,128); Cliff's delta = 0,069 (−0,072 a 0,232) | moderada: nulo com IC |
+| **H4** | As páginas de categoria têm menos auditorias de acessibilidade reprovadas | Kruskal-Wallis, H = 12,79, n = 18 URLs | 0,002 (**0,005**) | ε² = **0,753** (0,727 a 0,914) | forte quanto ao sentido |
+| **H5** | O LCP do teste de laboratório não acompanha o dos usuários reais | Wilcoxon pareado, n = 18 URLs | < 0,001 (< 0,001) | diferença média de 1.964 ms (limites de −1.836 a 5.764); Spearman ρ = 0,046; kappa = −0,095 | forte contra a validade dos valores absolutos |
+
+**H1: o perfil importa muito, e isso era esperado.** O LCP no perfil móvel é 3,58 vezes o do desktop (IC de 3,44 a 3,72), na média dos tipos e dos horários, e todas as 18 URLs foram mais lentas no móvel (Cliff's delta = 1,00). Rejeita-se H0. Como o perfil móvel aplica, por construção, rede lenta e CPU limitada simuladas (4G lento e CPU 1,2×), o resultado diz que o **perfil da PSI** pesa muito, e não o que um celular real viveria, e o estudo não separa rede de CPU.
+
+**H2: inconclusivo no móvel.** Não se rejeita H0 (p = 0,529), mas isso **não** mostra que os tipos são iguais: o IC do ε² vai de 0,006 a 0,651, de "quase nenhuma diferença" a "grande", e o desenho com 6 URLs por tipo só detecta uma razão de 1,75 ou mais. O desktop, que é uma sensibilidade fora do Holm, detectou diferença (H = 8,98, p = 0,011, ε² = 0,53), e nas medianas as categorias são as mais rápidas. Os dois perfis dão respostas opostas, e a leitura mais honesta é "o dado não decide". Uma explicação compatível é o LCP das categorias no móvel alternar entre dois níveis (perto de 3 s e de 10 s), que espalha os valores; ela não foi testada.
+
+**H3: sem efeito detectável do horário no TTFB.** A razão de 1,047 tem IC de 0,971 a 1,128, que exclui uma piora do pico maior que cerca de 13% (e uma melhora maior que cerca de 3%). O estudo não fixou antes uma margem de equivalência, então este é um **nulo com limite de tamanho**, e não uma prova de que os horários são iguais. O TTFB medido é pequeno (medianas de 9 a 28 ms) e provavelmente de borda, de modo que 13% são poucos milissegundos, e o resultado não diz nada sobre a carga do servidor do ML. A ameaça de que pico e madrugada cobrem dias diferentes ficou em aberto, mas só poderia ter mascarado um efeito.
+
+**H4: o maior efeito do estudo, e o resultado relativo mais útil.** As categorias têm **2** auditorias reprovadas (mediana), contra **4** na busca e **4** no produto no móvel. A diferença é grande (ε² = 0,75) e sobrevive ao Holm (p = 0,005). No post-hoc, a categoria difere da busca (p de Holm = 0,002) e do produto (0,014), e busca e produto não diferem entre si (0,499). O desktop dá o mesmo sentido (p = 0,001, ε² = 0,79). Isto é uma **contagem de regras automáticas violadas**: diz que as categorias violam menos regras, e não que são "mais acessíveis" nem que cumprem o WCAG. O sentido da diferença é firme; o tamanho exato é ordem de grandeza, porque vem de 6 URLs por tipo.
+
+**H5: a medição sintética não representa o campo.** O LCP sintético móvel fica, em média, 1.964 ms acima do p75 do CrUX, e a diferença muda de sinal conforme a URL (limites de −1.836 a 5.764 ms). Não há correlação entre as duas medidas (ρ = 0,046) nem concordância nas categorias FAST/AVERAGE/SLOW (kappa = −0,095). Todas as 18 URLs têm dado de campo da própria URL. A consequência prática é a regra deste estudo: valores absolutos do LCP sintético **não** retratam o usuário.
+
+### 9.2 Síntese: o que o estudo mostrou
+
+1. **O perfil de dispositivo é o fator dominante.** O perfil móvel da PSI leva cerca de 3,6 vezes o tempo do desktop, em todas as páginas medidas. É o resultado mais nítido do estudo, embora em parte esperado pela forma como o perfil é construído.
+2. **O tipo de página importa para a acessibilidade, e para o desempenho ainda não sabemos.** As páginas de categoria violam menos regras automáticas de acessibilidade que a busca e o produto, com efeito grande. Para o LCP, o móvel é inconclusivo, e o desktop sugere que as categorias são mais rápidas.
+3. **Não se achou efeito do horário** no TTFB sintético acima de cerca de 13%, o que limita o tamanho de um efeito, mas não prova que ele não existe.
+4. **A medição sintética não substitui o campo.** O LCP de laboratório não concorda com o CrUX. Por isso as conclusões válidas deste estudo são as **relativas** (razões entre perfis, diferenças entre tipos, contagens por tipo) e as de campo, e os valores absolutos de LCP e TTFB não são retrato do usuário brasileiro.
+
+**Em uma frase:** o estudo mostrou, com evidência forte, que o perfil móvel é muito mais lento que o desktop e que as páginas de categoria do ML têm menos problemas de acessibilidade detectáveis automaticamente, não achou efeito do horário no TTFB, deixou em aberto se o tipo de página muda o LCP e mostrou que os valores absolutos do teste sintético não devem ser lidos como a experiência do usuário.
+
+**Vale só para** 19 páginas populares na semana de esquenta da Black Friday de 2026, medidas pela PSI, e dentro dos limites da [§8](#8-limitações). O significado desses achados para quem usa o site está na [§10](#10-o-que-isso-significa-para-quem-usa).
 
 ## 10. O que isso significa para quem usa?
 
