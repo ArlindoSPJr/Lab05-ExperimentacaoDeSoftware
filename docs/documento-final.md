@@ -485,7 +485,72 @@ A pergunta era se o desempenho e a acessibilidade do site do Mercado Livre varia
 
 ## 10. O que isso significa para quem usa?
 
-> _Pendente: #32 (C-8) — estimativa de impacto em números do mundo real e o que não é possível afirmar._
+Esta seção traduz os resultados da [§5](#5-resultados) em números do mundo real (design §5.11). Os cálculos estão em `analysis/impacto.py`, e as saídas em [`analysis/out/impacto/`](../analysis/out/impacto/relatorio.md). As entradas externas (audiência, parcela móvel e prevalência de deficiência) estão em [`impacto-fontes.md`](impacto-fontes.md), com link e data de acesso. Não existe número público de **usuários únicos** do ML no Brasil, então as estimativas são em **visitas** por mês, e não em pessoas.
+
+### 10.1 Espera no celular
+
+**Fórmula:** horas de espera a mais por mês = Δ × visitas do Brasil por mês × parcela móvel ÷ 3.600, com Δ = mediana do LCP no perfil móvel − mediana no desktop, nas páginas de categoria, busca e produto ([`espera.csv`](../analysis/out/impacto/espera.csv)).
+
+| Cenário | Δ por carregamento | Visitas do Brasil por mês | Parcela móvel | Horas de espera a mais por mês |
+|---|---|---|---|---|
+| Central | 3,08 s (4.385 − 1.302 ms) | ≈ 280 mi (Similarweb e Conversion) | ≈ 61% (setor Marketplace) | **≈ 146 mil horas** |
+| Baixo | 3,08 s | 175,6 mi (Semrush) | 20% (Semrush) | **≈ 30 mil horas** |
+
+- **Como ler:** se cada visita pelo celular carregasse a página como no perfil desktop, os visitantes do Brasil esperariam, juntos, de **30 mil a 146 mil horas a menos por mês**, o que equivale a algo entre 3 e 17 anos de espera contínua. A conta usa um carregamento por visita, então é um **limite inferior**: uma visita costuma abrir várias páginas.
+- **Por que não é o que o usuário vê:** Δ é a diferença entre dois perfis sintéticos da PSI, e não entre um celular real e um computador real ([§8.3](#83-o-que-não-é-possível-afirmar-a-partir-dos-resultados), item 1). Ela mostra o tamanho do custo que a rede e o processador mais lentos impõem às mesmas páginas.
+- **O que o campo diz:** nos dados de usuários reais do Chrome no celular (CrUX), o p75 do LCP passa do limiar "bom" de 2,5 s em **9 das 18 URLs** (mediana dos p75: 2.468 ms). Ou seja, mesmo fora do laboratório, mais de 1 em cada 4 carregamentos em metade das páginas medidas demora mais do que o Google considera bom.
+- **Horário de pico:** H3 não achou efeito do pico no TTFB, então o estudo não estima nenhuma espera a mais à noite.
+
+### 10.2 Barreiras de acessibilidade
+
+**Auditorias reprovadas por tipo de página**, no perfil móvel: número de URLs, de 6 por tipo, em que a auditoria foi reprovada ([`auditorias_por_tipo.csv`](../analysis/out/impacto/auditorias_por_tipo.csv)). A coluna "quem é afetado" é uma ligação feita pelo grupo, e não pelo IBGE ou pelo Lighthouse.
+
+| Auditoria (Lighthouse) | Categoria | Busca | Produto | Quem é afetado |
+|---|---|---|---|---|
+| `color-contrast`: texto com pouco contraste | 6 | 6 | 6 | baixa visão |
+| `target-size`: alvos de toque pequenos ou próximos demais | 6 | 6 | 6 | dificuldade motora nos braços e nas mãos |
+| `link-name`: links sem nome acessível | 0 | 3 | 6 | usuários de leitor de tela |
+| `label-content-name-mismatch`: nome acessível diferente do texto visível | 0 | 3 | 4 | usuários de leitor de tela e de comando de voz |
+| `heading-order`: títulos fora de ordem | 0 | 6 | 0 | usuários de leitor de tela; dificuldade de concentração ou compreensão |
+| `aria-prohibited-attr`: atributos ARIA proibidos | 0 | 5 | 0 | usuários de leitor de tela |
+| `label`: campos de formulário sem rótulo | 0 | 0 | 2 | usuários de leitor de tela; dificuldade de compreensão |
+| `link-in-text-block`: link distinguido só pela cor | 1 | 0 | 1 | baixa visão e daltonismo |
+
+- **Contraste e alvos de toque falham em todas as 18 páginas medidas** (e também na home). Quem tem baixa visão ou dificuldade motora encontra essas barreiras em qualquer tipo de página do estudo.
+- **Busca e produto acumulam barreiras para quem usa leitor de tela** (links sem nome, nomes que não batem com o texto, títulos fora de ordem, campos sem rótulo). As categorias reprovam só nas duas auditorias comuns a todas as páginas, o que explica o resultado de H4.
+
+**Visitas potencialmente expostas.** Fórmula: visitas do Brasil por mês × prevalência da deficiência na população de 2 anos ou mais (IBGE, PNAD Contínua 2022; [`exposicao.csv`](../analysis/out/impacto/exposicao.csv)).
+
+| Grupo (IBGE) | Prevalência | Barreira principal | Visitas por mês, cenário central (280 mi) | Cenário baixo (175,6 mi) |
+|---|---|---|---|---|
+| Dificuldade para enxergar | 3,1% | contraste; leitor de tela | **≈ 8,7 mi** | ≈ 5,4 mi |
+| Dificuldade para levantar objetos com os braços | 2,3% | alvos de toque | **≈ 6,4 mi** | ≈ 4,0 mi |
+| Dificuldade para aprender, lembrar ou se concentrar | 2,6% | títulos fora de ordem; campos sem rótulo | **≈ 7,3 mi** | ≈ 4,6 mi |
+| Qualquer deficiência | 8,9% | — | **≈ 25 mi** | ≈ 15,6 mi |
+
+- **Como ler:** a cada mês, da ordem de **5 a 9 milhões de visitas** ao site vêm de pessoas com dificuldade para enxergar, e todas elas passam por páginas com texto de pouco contraste. São visitas **potencialmente expostas** a barreiras detectadas por regras automáticas, e não pessoas comprovadamente afetadas.
+- **Suposição declarada:** a conta supõe que a deficiência é tão comum entre os visitantes quanto na população. O IBGE não publica o uso de internet por pessoas com deficiência, então o número pode estar acima ou abaixo do real.
+
+### 10.3 O que não é possível afirmar
+
+Os seis limites fixados no design (§5.11), cada um ligado à lista completa da [§8.3](#83-o-que-não-é-possível-afirmar-a-partir-dos-resultados):
+
+1. **A experiência real em redes móveis brasileiras.** A medição é sintética, feita num datacenter da América do Norte; as horas de espera da §10.1 são uma diferença entre perfis, e não o tempo que o brasileiro espera (§8.3, itens 1 e 7).
+2. **Nada sobre páginas logadas, checkout ou o app nativo.** O estudo mediu 19 páginas públicas do site; o app (cerca de 30% das visitas do setor) ficou fora (§8.3, item 7).
+3. **A causa das diferenças.** O estudo não sabe por que o celular é tão mais lento, por que as categorias têm menos barreiras nem se algum deploy do ML mudou algo (§8.3, item 5).
+4. **Generalização para outras semanas.** A coleta caiu toda no esquenta da Black Friday de 2026; os números não valem para o resto do ano (§8.3, itens 6 a 8).
+5. **Que a nota automática de acessibilidade equivale à conformidade com o WCAG.** As auditorias cobrem só o que a ferramenta detecta; a tabela da §10.2 não é uma avaliação com usuários de leitor de tela (§8.3, item 4).
+6. **Valores absolutos de TTFB como os vistos por usuários no Brasil.** O TTFB medido é de um ponto de teste nos EUA, provavelmente servido por borda (CDN) (§8.3, itens 1 e 3).
+
+### 10.4 Conclusão: o que isso significa para quem usa?
+
+**No celular, o site do Mercado Livre é bem mais lento, e isso pesa em escala.** Nas mesmas páginas, o perfil móvel leva cerca de 3 s a mais para mostrar o conteúdo principal do que o desktop. Multiplicado pelas visitas que chegam pelo celular, isso soma de 30 mil a 146 mil horas de espera por mês. O campo confirma que o problema não é só do laboratório: em metade das páginas medidas, os usuários reais de Chrome no celular passam do limiar "bom" de 2,5 s. Para quem compra pelo celular, que é a maior parte do e-commerce brasileiro, otimizar o carregamento móvel é onde está o maior ganho.
+
+**As barreiras de acessibilidade mais comuns estão em todas as páginas.** Texto com pouco contraste e alvos de toque pequenos aparecem nas 18 páginas medidas e atingem, potencialmente, milhões de visitas por mês de pessoas com baixa visão ou dificuldade motora. Quem usa leitor de tela enfrenta ainda mais barreiras na busca e na página de produto, justamente as etapas de encontrar e escolher um item. As páginas de categoria mostram que é possível ter menos falhas no mesmo site.
+
+**O horário não pesou.** O estudo não achou piora da resposta do servidor no horário de pico, então, pelo que foi medido, quem acessa à noite não espera mais do que quem acessa de madrugada.
+
+**Tudo isso vale dentro dos limites da §10.3:** são 19 páginas populares, medidas por um instrumento sintético numa semana de campanha, e as estimativas de impacto são ordens de grandeza, e não medições do que cada usuário vive.
 
 ## Referências
 
@@ -497,6 +562,14 @@ A pergunta era se o desempenho e a acessibilidade do site do Mercado Livre varia
 - ISO. ISO/IEC 25010:2023, *Systems and software engineering — Product quality model*. <https://www.iso.org/standard/78176.html>. Acesso em 17/11/2026.
 - IX.br (NIC.br). "Tráfego total (Todos IX.br)". <https://ix.br/agregado/>. Acesso em 18/11/2026.
 - RFC 9309, *Robots Exclusion Protocol*. <https://www.rfc-editor.org/rfc/rfc9309>. Acesso em 18/11/2026 (ver [`etica.md`](etica.md)).
+
+**Impacto (§10; #32).**
+
+- Similarweb. `mercadolivre.com.br`, outubro de 2026. <https://www.similarweb.com/website/mercadolivre.com.br/>. Acesso em 02/12/2026.
+- Semrush. `mercadolivre.com.br` overview, outubro de 2026. <https://www.semrush.com/website/mercadolivre.com.br/overview/>. Acesso em 02/12/2026.
+- Conversion. *Relatório Setores do E-commerce no Brasil*, janeiro de 2026 (dados de dezembro de 2025). <https://www.conversion.com.br/wp-content/uploads/2026/01/Janeiro-26-Relatorio-Setores-do-E-commerce-no-Brasil.pdf>. Acesso em 02/12/2026.
+- IBGE. *Pessoas com deficiência 2022*. PNAD Contínua, informativo, 2023. <https://biblioteca.ibge.gov.br/visualizacao/livros/liv102013_informativo.pdf>. Acesso em 02/12/2026.
+- Detalhes e cuidados de uso de cada número em [`impacto-fontes.md`](impacto-fontes.md).
 
 **Calendário promocional (§7.5; #26).** Fontes de terceiros; nenhuma página do Mercado Livre foi aberta.
 
