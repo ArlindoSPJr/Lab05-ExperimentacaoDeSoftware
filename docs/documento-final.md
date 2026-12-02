@@ -268,7 +268,35 @@ A coleta **não** foi estendida (decisão da #19): terminou em 25/11 às 05h07. 
 
 ## 8. Limitações
 
-> _Pendente: #27 (A-11) — limitações do estudo e o que não é possível afirmar._
+Esta seção reúne o que limita o estudo como um todo. A tabela das 21 ameaças, com o que os resultados mostraram e a mitigação de cada uma, está na [§7](#7-ameaças-à-validade) e em [`ameacas.md`](ameacas.md); aqui ficam o resumo por tipo, as limitações que não são ameaças de validade e, no fim, o que os resultados **não** permitem afirmar. O que não se pode afirmar sobre o **impacto** para quem usa o site fica na [§10](#10-o-que-isso-significa-para-quem-usa).
+
+### 8.1 Resumo por tipo de ameaça
+
+- **Conclusão** ([§7.1](#71-conclusão), [`ameacas.md`, Conclusão](ameacas.md#conclusão)). São só 6 URLs por tipo, então H2 e H4 só detectam diferenças grandes: o desenho tem poder para uma razão de 1,75 no LCP e de 1,50 nas reprovadas. O resultado confirmou o problema em H2, cujo intervalo de confiança do ε² vai de 0,006 a 0,651 e não decide. As 23 execuções (em vez de 28), com 10 de pico e 13 de madrugada, deixam o painel desbalanceado e a precisão de H3 um pouco menor que a simulada. O LCP das categorias no móvel alterna entre dois níveis (perto de 3 s e perto de 10 s), o que espalha os valores. Os IC por bootstrap de H2 e H4 vêm de 18 URLs e são uma ordem de grandeza do efeito, e não um valor preciso.
+- **Interna** ([§7.2](#72-interna), [`ameacas.md`, Interna](ameacas.md#interna)). A coleta inteira caiu na semana de "esquenta" da Black Friday, com cupom ou campanha relatada por terceiros em cada um dos 8 dias do período, e não existe um dia "sem campanha" para comparar. Pico e madrugada cobrem dias diferentes (pico só de 20/11 a 24/11), e a sensibilidade de H3 só com os dias que têm as duas janelas **não foi feita**. Não houve randomização das páginas nem controle do ML, da infraestrutura da PSI ou do agendador do GitHub.
+- **Construto** ([§7.3](#73-construto), [`ameacas.md`, Construto](ameacas.md#construto)). O "perfil móvel" é uma simulação (4G lento e CPU 1,2×), e não um celular real. O LCP sintético não concorda com o do campo (H5). O TTFB é pequeno (medianas de 9 a 28 ms nos tipos testados) e provavelmente vem de um ponto de borda, então mede a resposta vista do ponto de teste, e não a carga do servidor do ML. A contagem de auditorias reprovadas trata auditorias diferentes como equivalentes, e nenhuma métrica do estudo é conformidade com o WCAG.
+- **Externa** ([§7.4](#74-externa), [`ameacas.md`, Externa](ameacas.md#externa)). O teste da PSI roda na América do Norte, mesmo quando o disparo é feito do Brasil (checagem de 19/11 em [`dados.md`](dados.md)). As 19 URLs são páginas populares, escolhidas por critério, e a semana é atípica. Os resultados não representam o catálogo, o ano nem outros sites.
+
+### 8.2 Outras limitações
+
+- **Instrumento.** Só há uma ferramenta (Lighthouse, pela PSI, na versão 13.6.0), e o estudo não a comparou com outra. A PSI não devolve o título da página, e o campo `titulo` ficou vazio em todas as linhas, então não há como saber, pelos dados, se uma página exibia um banner de campanha. O grupo também **não viu** as páginas durante a coleta, porque nenhum agente de IA pode abrir o site do ML ([§3.5](#35-ética)).
+- **Checagem de localização.** A comparação entre a PSI web disparada do Brasil e a API foi feita só com a home e mistura a origem com o horário (as execuções do Actions foram de madrugada e as manuais, de manhã), então não separa o efeito do local do teste ([`dados.md`](dados.md)).
+- **Piloto incorporado.** As duas primeiras execuções serviram de piloto e também compõem o dataset. Isso não altera o desenho nem os testes, mas a variância que calibrou a simulação de poder vem de poucas execuções e de poucos dias.
+- **Sugestões não executadas.** (a) H3 só com 20/11 a 24/11; (b) a lista das auditorias reprovadas por tipo, que diria **quais** regras falham em cada tipo de página. Ambas estão registradas em [`ameacas.md`](ameacas.md) e não entram nas conclusões.
+- **Ética e termos.** Agentes de IA abriram páginas do ML em 17 e 18/11/2026 e fizeram uma chamada à PSI para a home em 18/11 (descritos em [§3.5](#35-ética)), apesar do bloqueio a `ClaudeBot` e `Claude-User` no `robots.txt`. Os Termos e Condições Gerais do ML **não foram lidos na fonte oficial**, então não se pode afirmar que a medição automatizada esteja fora de todas as cláusulas, e guardar o JSON do Lighthouse segue uma interpretação do grupo dos termos das APIs do Google ([`etica.md`](etica.md)).
+- **Fontes do calendário.** O calendário promocional vem de sites de terceiros (cupons), não do ML. As fontes de 18/11 e de 19/11 são fracas ([§7.5](#75-calendário-promocional-da-coleta)).
+
+### 8.3 O que não é possível afirmar a partir dos resultados
+
+1. **Valores absolutos de LCP ou de TTFB como o que o usuário brasileiro vê.** O teste é simulado, roda na América do Norte e, em H5, diferiu do campo em 1.964 ms em média, com limites de concordância de −1.836 a 5.764 ms ([`tabela_hipoteses.csv`](../analysis/out/tabela_hipoteses.csv)). Isso vale também para o SLI: a fração de medições com LCP ≤ 2,5 s é um número do instrumento sintético, e não a fração de usuários com boa experiência.
+2. **Que as páginas de categoria, busca e produto têm o mesmo LCP, ou que diferem, no móvel.** H2 foi inconclusivo: o p não significativo não prova igualdade, e o desktop (fora do Holm) detectou diferença.
+3. **Que o horário não afeta o desempenho.** O que se testou foi o TTFB sintético, que é pequeno e provavelmente de borda. O LCP por horário aparece só na descritiva, sem teste, e a ameaça de que pico e madrugada cobrem dias diferentes ficou em aberto.
+4. **Que uma página é "mais acessível" ou que cumpre o WCAG.** A contagem de auditorias reprovadas é de regras automáticas, trata regras diferentes como iguais e deixa de fora o que a ferramenta não vê: leitor de tela real, navegação por teclado em fluxos completos e compreensão do conteúdo. Nota de acessibilidade e contagem **não** são conformidade com o WCAG.
+5. **A causa** de qualquer diferença. Os resultados são associações entre fator e métrica. O estudo não investigou por que as categorias têm menos auditorias reprovadas, nem por que o LCP das categorias alterna entre dois níveis.
+6. **O efeito da Black Friday ou das campanhas.** Não há medição fora do período de campanha para comparar, e a Black Friday em si (27/11) ficou fora da coleta.
+7. **Generalização.** Os resultados valem para 19 páginas populares do ML na semana de 18 a 25/11/2026, medidas pela PSI. Não valem para o resto do catálogo, outras épocas do ano, o aplicativo do ML, usuários logados, outros países ou outros sites.
+8. **Qualquer tendência no tempo.** Uma semana não basta para falar em tendência, só em variação entre dias.
+9. **O que o perfil móvel mostraria num celular real em rede brasileira.** O fator "perfil" mistura a limitação de rede e a de CPU simuladas, e o estudo não separou as duas.
 
 ## 9. O que o estudo mostrou?
 
