@@ -200,11 +200,160 @@ A classificação parte da v1, escrita antes da coleta ([`proposta.md`](proposta
 
 ## 5. Resultados
 
-> _Pendente: #29 (B-10) — descritiva, testes de hipótese e tamanho de efeito, a partir de `analysis/out/`._
+Esta seção traz os números. A leitura deles, hipótese por hipótese, está na [§9](#9-o-que-o-estudo-mostrou). Todos os valores saem de arquivos em [`analysis/out/`](../analysis/out/), gerados por `python analysis/analise.py --input data/processed/dataset.csv` sobre o dataset validado (873 linhas, 23 execuções, 19/11 a 25/11/2026). Cada tabela diz de qual arquivo vem. Tempos em ms, salvo quando indicado; "madr." = madrugada.
+
+### 5.1 Dados analisados
+
+| Item | Valor | Arquivo |
+|---|---|---|
+| Linhas lidas e após o filtro mínimo | 873 e 873 | [`relatorio.md`](../analysis/out/relatorio.md) |
+| Execuções e dias | 23 execuções (10 de pico e 13 de madrugada), 7 dias | [`relatorio.md`](../analysis/out/relatorio.md) |
+| Medições por tipo, perfil e janela | 78 na madrugada e 60 no pico por tipo e perfil (59 na categoria móvel de pico, por causa da linha excluída); home: 13 e 10 | [`descritiva_agregado.csv`](../analysis/out/descritiva_agregado.csv), coluna `n` |
+| Medições nos modelos de H1 e H3 (sem a home) | 827 | [`tabela_hipoteses.csv`](../analysis/out/tabela_hipoteses.csv) |
+| Linhas com erro ou bloqueio no dataset validado | 0 de 873 | [`falhas.csv`](../analysis/out/falhas.csv) |
+| Versão do Lighthouse | 13.6.0 em todas as linhas | [`relatorio.md`](../analysis/out/relatorio.md), "Mudança de versão do Lighthouse" |
+
+A única linha excluída da coleta bruta (1 de 874) e as 5 execuções ausentes estão em [`anomalias.md`](anomalias.md#validação-da-coleta-principal-scriptsvalidatepy-b-7): o `falhas.csv` lê o dataset já validado e por isso sai zerado.
+
+### 5.2 Descritiva das métricas primárias
+
+Medianas por tipo, perfil e janela, com o intervalo interquartil (IQR) entre parênteses. Fonte: [`descritiva_agregado.csv`](../analysis/out/descritiva_agregado.csv) (colunas `mediana` e `iqr`); os valores por URL estão em [`descritiva_slot.csv`](../analysis/out/descritiva_slot.csv). A home é só descritiva.
+
+**LCP (ms)**
+
+| Tipo | Móvel, madr. | Móvel, pico | Desktop, madr. | Desktop, pico |
+|---|---|---|---|---|
+| Categoria | 3.217 (6.906) | 3.550 (6.746) | 995 (432) | 1.070 (437) |
+| Busca | 4.092 (1.087) | 4.394 (1.153) | 1.476 (543) | 1.373 (547) |
+| Produto | 4.745 (866) | 4.645 (681) | 1.466 (491) | 1.402 (417) |
+| Home | 5.885 (128) | 3.998 (274) | 1.263 (348) | 1.219 (411) |
+
+**TTFB (ms)**
+
+| Tipo | Móvel, madr. | Móvel, pico | Desktop, madr. | Desktop, pico |
+|---|---|---|---|---|
+| Categoria | 12,5 (10,8) | 11 (10) | 9 (9) | 9 (9) |
+| Busca | 25,5 (9) | 28 (6,2) | 28 (10,8) | 28 (11,5) |
+| Produto | 25 (15,5) | 25 (27,8) | 27 (20) | 27 (41,2) |
+| Home | 19 (8) | 40 (44,8) | 22 (13) | 19,5 (18,5) |
+
+**Auditorias de acessibilidade reprovadas (nº)**
+
+| Tipo | Móvel, madr. | Móvel, pico | Desktop, madr. | Desktop, pico |
+|---|---|---|---|---|
+| Categoria | 2 (0) | 2 (0) | 2 (1) | 2 (1) |
+| Busca | 4 (1) | 4 (1) | 4 (1) | 4 (1) |
+| Produto | 4 (2) | 4 (2) | 5 (0) | 5 (0) |
+| Home | 3 (0) | 3 (0) | 4 (0) | 4 (0) |
+
+O que a descritiva já mostra, antes dos testes:
+
+- **Perfil.** Em todos os tipos e janelas, o LCP móvel fica entre cerca de 3 e 4 vezes o do desktop.
+- **Categorias no móvel.** O IQR do LCP (6.906 e 6.746 ms) é muito maior que a mediana: o LCP das categorias no móvel alterna entre dois níveis, perto de 3 s e perto de 10 s (o terceiro quartil é 9.970 ms na madrugada). Nenhum outro tipo tem isso.
+- **Horário.** As medianas de pico e de madrugada ficam próximas em quase todas as células; a exceção é a home, que tem só 10 a 13 medições por célula e não entra nos testes.
+- **TTFB.** É pequeno, de 9 a 28 ms nos tipos testados, o que é compatível com resposta de borda (CDN) ([§7.3](#73-construto)).
+- **Reprovadas.** Quase não variam entre repetições da mesma URL (IQR de 0 a 2), e as categorias ficam sempre abaixo da busca e do produto.
+
+### 5.3 Descritiva das métricas secundárias
+
+Medianas na janela de madrugada, que tem mais medições (78 por tipo e perfil). As da janela de pico ficam no mesmo arquivo e são próximas, salvo na home (Speed Index móvel de 4.785 ms na madrugada e 2.430 ms no pico). Fonte: [`descritiva_agregado.csv`](../analysis/out/descritiva_agregado.csv); o peso foi convertido de bytes (`total_bytes`) para KiB (÷ 1.024), e as notas, de 0–1 para 0–100.
+
+| Tipo | Perfil | FCP | Speed Index | TBT | Peso (KiB) | Requisições | Nota de desempenho | Nota de acessibilidade |
+|---|---|---|---|---|---|---|---|---|
+| Categoria | móvel | 2.438 | 2.442 | 104 | 1.669 | 136 | 77 | 93 |
+| Categoria | desktop | 615 | 810 | 41 | 2.589 | 144 | 97 | 93 |
+| Busca | móvel | 3.048 | 3.777 | 213 | 1.731 | 95 | 70 | 89 |
+| Busca | desktop | 766 | 1.599 | 378 | 3.065 | 121 | 74 | 87 |
+| Produto | móvel | 3.175 | 3.301 | 969 | 3.046 | 170 | 51 | 90 |
+| Produto | desktop | 733 | 1.185 | 749 | 4.937 | 206 | 58 | 86 |
+| Home | móvel | 2.421 | 4.785 | 0 | 2.318 | 109 | 72 | 90 |
+| Home | desktop | 573 | 670 | 0 | 3.508 | 136 | 97 | 90 |
+
+As notas são ordinais ([§3.3](#33-entidades-atributos-e-escalas)): a tabela mostra a mediana, e não a média. A página de produto é a mais pesada e a de maior TBT nos dois perfis, e a nota de acessibilidade quase não varia entre os tipos (86 a 93), ao contrário da contagem de reprovadas. Essa diferença entre nota e contagem é um exemplo do que a [§3.4](#34-armadilhas-de-medição) chama de McNamara: a nota agregada esconde a diferença que a contagem mostra.
+
+### 5.4 SLI: fração das medições com LCP ≤ 2,5 s
+
+Fonte: [`sli_lcp.csv`](../analysis/out/sli_lcp.csv) (colunas `n`, `cumpre` e `sli`). É descritivo, fora dos testes, e é um número do instrumento sintético, e não a fração de usuários com boa experiência ([§8.3](#83-o-que-não-é-possível-afirmar-a-partir-dos-resultados), item 1).
+
+| Tipo | Móvel, madr. | Móvel, pico | Desktop, madr. | Desktop, pico |
+|---|---|---|---|---|
+| Categoria | 0% (0 de 78) | 0% (0 de 59) | 100% (78 de 78) | 100% (60 de 60) |
+| Busca | 0% (0 de 78) | 0% (0 de 60) | 96,2% (75 de 78) | 96,7% (58 de 60) |
+| Produto | 0% (0 de 78) | 0% (0 de 60) | 100% (78 de 78) | 100% (60 de 60) |
+| Home | 0% (0 de 13) | 0% (0 de 10) | 100% (13 de 13) | 100% (10 de 10) |
+
+No perfil móvel da PSI, **nenhuma** das 436 medições cumpre o limiar de 2,5 s; no desktop, 432 de 437 cumprem. O SLI só separa os perfis e não diferencia tipos nem horários.
+
+### 5.5 Testes de hipótese e tamanho de efeito
+
+Testes bilaterais, Holm sobre os 5 primários, α = 0,05. Fonte: [`tabela_hipoteses.csv`](../analysis/out/tabela_hipoteses.csv), também em [`relatorio.md`](../analysis/out/relatorio.md).
+
+| | Teste | n | Estatística | p | p (Holm) | Tamanho de efeito | IC 95% | Decisão |
+|---|---|---|---|---|---|---|---|---|
+| H1 | Modelo misto, log(LCP) | 827 medições | — | < 0,001 | < 0,001 | razão móvel/desktop = **3,576** | 3,440 a 3,717 (Wald) | rejeita H0 |
+| H2 | Kruskal-Wallis, mediana do LCP por URL (móvel) | 18 URLs | H = 1,275 | 0,529 | 0,529 | ε² = 0,075 | 0,006 a 0,651 (bootstrap) | não rejeita |
+| H3 | Modelo misto, log(TTFB) | 827 medições | — | 0,233 | 0,466 | razão pico/madrugada = 1,047 | 0,971 a 1,128 (Wald) | não rejeita |
+| H4 | Kruskal-Wallis, moda das reprovadas por URL (móvel) | 18 URLs | H = 12,793 | 0,002 | **0,005** | ε² = **0,753** | 0,727 a 0,914 (bootstrap) | rejeita H0 |
+| H5 | Wilcoxon pareado, LCP sintético × p75 do CrUX (móvel) | 18 URLs | — | < 0,001 | < 0,001 | kappa = −0,095; Spearman ρ = 0,046 | — | rejeita H0 |
+
+**H5, Bland-Altman** ([`tabela_hipoteses.csv`](../analysis/out/tabela_hipoteses.csv), coluna `outros`; gráfico em [`bland_altman.png`](../analysis/out/bland_altman.png)): o LCP sintético fica, em média, **1.964 ms** acima do p75 do CrUX, com limites de concordância de −1.836 a 5.764 ms.
+
+**Post-hoc de Dunn com Holm** ([`relatorio.md`](../analysis/out/relatorio.md), "Post-hoc de Dunn"):
+
+| Par | H2 (LCP, móvel) | H4 (reprovadas, móvel) |
+|---|---|---|
+| categoria × busca | 0,914 | **0,002** |
+| categoria × produto | 0,913 | **0,014** |
+| busca × produto | 0,913 | 0,499 |
+
+**Diagnóstico dos modelos mistos** ([`diagnostico_residuos.csv`](../analysis/out/diagnostico_residuos.csv); gráficos em [`residuos_H1.png`](../analysis/out/residuos_H1.png) e [`residuos_H3.png`](../analysis/out/residuos_H3.png)): 0,5% dos resíduos padronizados de H1 e 0,7% dos de H3 passam de ±3, abaixo do limite de 5% fixado a priori. Por isso o p primário é o do modelo em log, e o ART não foi usado.
+
+### 5.6 Sensibilidade e apoio (fora do Holm)
+
+**H2 e H4 no desktop** ([`sensibilidade_desktop.csv`](../analysis/out/sensibilidade_desktop.csv)):
+
+| | H | p | ε² |
+|---|---|---|---|
+| H2 (LCP), desktop | 8,982 | 0,011 | 0,528 |
+| H4 (reprovadas), desktop | 13,410 | 0,001 | 0,789 |
+
+**Cliff's delta sobre as medianas por URL** ([`cliffs_delta.csv`](../analysis/out/cliffs_delta.csv); IC percentil por bootstrap, 2.000 reamostragens):
+
+| Efeito | Métrica | Comparação | Unidades | Cliff's delta | IC 95% |
+|---|---|---|---|---|---|
+| Perfil | LCP | móvel × desktop | 18 URLs | **1,000** | 1,000 a 1,000 |
+| Horário | TTFB | pico × madrugada | 36 (URL × perfil) | 0,069 | −0,072 a 0,232 |
+
+O desktop confirma o sentido de H4 e dá, em H2, o resultado que o móvel não deu. Como o perfil primário de H2 foi fixado antes da coleta, a decisão de H2 continua sendo a do móvel ([§9.1](#91-hipótese-por-hipótese)).
+
+### 5.7 Gráficos
+
+Os gráficos estão em `analysis/out/` e são gerados pelo mesmo script.
+
+![Boxplot do LCP por tipo, perfil e janela](../analysis/out/boxplot_lcp_ms.png)
+
+![Boxplot do TTFB por tipo, perfil e janela](../analysis/out/boxplot_ttfb_ms.png)
+
+![Boxplot das auditorias de acessibilidade reprovadas por tipo e perfil](../analysis/out/boxplot_a11y_reprovadas.png)
+
+![Bland-Altman do LCP sintético móvel contra o p75 do CrUX, por URL](../analysis/out/bland_altman.png)
+
+### 5.8 Exploração da Black Friday: não estendida
+
+O checklist da #31 previa descrever os dados de 26 a 28/11 separadamente, **se** a coleta fosse estendida. Ela **não foi**: a decisão da #19 (25/11/2026) desligou a coleta depois da execução de 25/11 às 05h07 BRT ([`proposta.md`](proposta.md#extensão-da-coleta)). Não existe `data/raw/exploratoria/`, e não há dado de 26 a 28/11 para descrever. A única execução depois do fim (25/11, 20h07) ficou fora do dataset e da análise ([`anomalias.md`](anomalias.md), anomalia 3). **Registro: não estendido.** O efeito da Black Friday segue como algo que o estudo não pode afirmar ([§8.3](#83-o-que-não-é-possível-afirmar-a-partir-dos-resultados), item 6).
 
 ## 6. Reaproveitamento dos Labs 01–04
 
-> _Pendente: #29 (B-10) — tabela do que foi reaproveitado de cada laboratório (design §5.12)._
+O enunciado permite reaproveitar material dos Labs 01 a 04. A tabela parte do plano do [design, §5.12](superpowers/specs/2026-11-16-mercadolivre-desempenho-acessibilidade-design.md#512-reaproveitamento-dos-laboratórios-anteriores) e diz o que de fato foi usado, onde está no repositório e o que precisou mudar porque o objeto agora é um site em operação, e não um repositório.
+
+| Lab | O que foi reaproveitado | Onde está no Lab05 | O que é novo ou mudou |
+|---|---|---|---|
+| **Lab01** | Coleta automatizada por API, com repetição e tratamento de erro; acompanhamento das tarefas num Kanban do GitHub Projects | [`scripts/collect.py`](../scripts/collect.py) (PSI, ordem sorteada, até 2 novas tentativas, ≥ 2 s entre chamadas); [Project](https://github.com/users/ArlindoSPJr/projects/7) com as issues por onda | A coleta agora é **agendada** no GitHub Actions ([`collect.yml`](../.github/workflows/collect.yml)), com porteiro e agendador externo ([`agendador.md`](agendador.md)), limite ético de requisições e detecção de bloqueio. O objeto é o site em operação, e não repositórios: nenhum commit, issue ou PR foi minerado |
+| **Lab02** | Desenho com tratamentos e fatores definidos antes da coleta, e a separação entre variáveis dependentes, independentes e controladas | [§3.1](#31-desenho) e [`proposta.md`](proposta.md) | Fatorial **3 × 2 × 2** com medidas repetidas; os "sujeitos" são **objetos** (19 URLs) em vez de participantes, e a ordem das chamadas é sorteada a cada execução. Sem participantes humanos, não houve termo de consentimento |
+| **Lab03** | A ideia das métricas DORA de medir a **operação** do software | SLI de LCP em [§5.4](#54-sli-fração-das-medições-com-lcp--25-s) ([`sli_lcp.csv`](../analysis/out/sli_lcp.csv)); falhas da coleta em [`falhas.csv`](../analysis/out/falhas.csv) e [`anomalias.md`](anomalias.md) | DORA **não se aplica** diretamente, porque o grupo não tem acesso aos deploys do ML. A ideia foi adaptada como **SLI/SLO**: fração das medições com LCP ≤ 2,5 s (limiar "bom" dos Core Web Vitals) e taxa de falha da própria coleta (1 linha com erro em 874; 23 de 28 execuções) |
+| **Lab04** | Escolha do teste pela escala e pela estrutura dos dados, e não por um teste de normalidade; simulação de **poder** e de **erro tipo I**; tamanho de efeito com IC | [`analysis/poder.py`](../analysis/poder.py) e [`poder/relatorio.md`](../analysis/out/poder/relatorio.md); [`analysis/stats.py`](../analysis/stats.py); [§3.1.3](#313-plano-de-análise) | Como a duração da coleta era fixa, a simulação estimou o **menor efeito detectável** com poder 0,8 (1,75 em H2, 1,50 em H4 e 1,12 em H3), com erro tipo I observado de 0,039 a 0,060, em vez de definir o tamanho da amostra. Novos: modelo misto com efeitos aleatórios de URL e de dia, correção de Holm, critério do ART fixado a priori e concordância (Bland-Altman, kappa) com o CrUX |
+
+**Não reaproveitado:** o dashboard do Lab04. O [design](superpowers/specs/2026-11-16-mercadolivre-desempenho-acessibilidade-design.md#512-reaproveitamento-dos-laboratórios-anteriores) o deixava como formato possível do documento final, e o grupo escolheu um documento em Markdown no repositório, com os gráficos de `analysis/out/`, para que cada número aponte para o arquivo de onde veio.
 
 ## 7. Ameaças à validade
 
