@@ -72,7 +72,63 @@ A classificação parte da v1, escrita antes da coleta ([`proposta.md`](proposta
 
 ## 7. Ameaças à validade
 
-> _Pendente: #26 (A-10) — ameaças finais dos 4 tipos, com mitigação, e calendário promocional da coleta._
+Esta seção resume as ameaças. A tabela completa, com as 21 ameaças, o resultado que confirma ou afasta cada uma, a mitigação e a origem, está em [`ameacas.md`](ameacas.md) (versão final, 02/12/2026). São **7 de conclusão, 6 internas, 6 de construto e 2 externas**: 9 novas em relação ao design, 8 atualizadas e 4 como no design. Com a análise completa, 11 se confirmaram, 3 não se concretizaram e 1 ficou em aberto.
+
+### 7.1 Conclusão
+
+| Ameaça | O que os resultados mostraram | Mitigação |
+|---|---|---|
+| Baixo poder em H2 e H4 (6 URLs por tipo; efeito mínimo detectável de 1,75 em H2 e 1,50 em H4) | H2 inconclusivo: ε² = 0,075, IC de 0,006 a 0,651. H4 rejeitou mesmo assim (ε² = 0,75) | Tamanho de efeito com IC; H2 lido como "diferença menor do que o desenho vê", não como igualdade |
+| O resultado de H2 depende do perfil | Desktop: p = 0,011, ε² = 0,53; móvel: p = 0,529 ([`sensibilidade_desktop.csv`](../analysis/out/sensibilidade_desktop.csv)) | Manter o móvel como primário (fixado a priori); desktop fora do Holm |
+| Perda de execuções e desbalanceamento (23 de 28; 10 de pico × 13 de madrugada) | O IC de H3 (0,971–1,128) implica um efeito detectável perto de 1,11, da ordem do 1,12 simulado | Modelo misto com células desbalanceadas; n por célula; sem imputação |
+| LCP em dois níveis nas categorias (móvel) | Confirmado: IQR de 6.906 e 6.746 ms; só 0,5% dos resíduos de H1 além de ±3, sem acionar o ART | Mediana por URL e Kruskal-Wallis em H2; critério do ART fixado a priori |
+| Parâmetros de variância do piloto instáveis | Não se concretizou: IQRs e ε² da coleta completa próximos aos do piloto | Ler o efeito mínimo como ordem de grandeza |
+| Pseudorreplicação; comparações múltiplas | Mitigadas: URL como unidade em H2/H4; Holm não mudou nenhuma decisão | Agregação por URL; efeitos aleatórios; Holm sobre os 5 testes |
+
+### 7.2 Interna
+
+| Ameaça | O que os resultados mostraram | Mitigação |
+|---|---|---|
+| Esquenta da Black Friday durante toda a coleta | Campanha relatada em todos os 8 dias (§7.5); sinal indireto de páginas mais pesadas em 24–25/11, sem teste | Calendário registrado; efeito aleatório de dia; conclusões limitadas à semana de esquenta |
+| Pico e madrugada cobrem dias diferentes (pico só de 20/11 a 24/11) | Em aberto; como H3 não rejeitou H0, a ameaça só poderia ter mascarado um efeito | Efeito aleatório de dia. **Sugestão não executada:** H3 só com 20–24/11, fora do Holm |
+| Atraso ou perda do agendamento; execução fora do recorte | 5 execuções perdidas, 2 remanejadas para a madrugada, 1 fora do recorte excluída; a reconciliação fecha | Janela pelo horário real; porteiro; agendador externo; validação |
+| Falha da PSI | 1 linha em 874 (0,1%), nenhuma execução perdida por erro | Descarte pela regra D2; taxa relatada sobre a coleta bruta |
+| Mudanças no site; mudança de versão do Lighthouse | Não se concretizaram: nenhuma URL reserva; Lighthouse 13.6.0 em todas as linhas | Registro de anomalias; URLs reservas; `lighthouseVersion` gravado |
+
+### 7.3 Construto
+
+| Ameaça | O que os resultados mostraram | Mitigação |
+|---|---|---|
+| "Perfil móvel" é limitação simulada (4G lento e CPU 1,2×), não um celular real | A razão de 3,58 em H1 mede o perfil da PSI, não um celular real | Chamar o fator de *perfil*; usar só comparações relativas |
+| TTFB pequeno e ruidoso, provavelmente de borda (CDN) | Medianas de 9 a 28 ms nos tipos testados; H3 sem efeito | Ler H3 como TTFB visto do ponto de teste, não como carga do back-end |
+| LCP sintético × usuário real | Confirmado por H5: 1.964 ms acima do p75 do CrUX, ρ = 0,046, kappa = −0,095 | Sintético só para comparar fatores; CrUX como referência de campo |
+| Contagem de reprovadas trata auditorias diferentes como iguais | H4 mostra menos regras violadas nas categorias, não "mais acessível" | Ler H4 como contagem. **Sugestão não executada:** listar as auditorias reprovadas por tipo |
+| Nota ≠ WCAG; Goodhart, Campbell e McNamara | Sem mudança: nenhuma métrica primária é nota | Métricas brutas como primárias; declarar o que não é medido |
+
+### 7.4 Externa
+
+| Ameaça | O que os resultados mostraram | Mitigação |
+|---|---|---|
+| O teste da PSI roda na América do Norte | Confirmada; H5 mostra que os valores absolutos não representam o campo | Só diferenças relativas; CrUX para a experiência real |
+| 19 URLs populares e uma semana atípica não representam o catálogo nem o ano | Confirmada; o IC largo do ε² de H2 mostra o peso de poucas URLs | Critério de seleção explícito; conclusões limitadas a páginas populares na semana anterior à Black Friday de 2026 |
+
+### 7.5 Calendário promocional da coleta
+
+A coleta **não** foi estendida (decisão da #19): terminou em 25/11 às 05h07. O calendário observado vai até 25/11, e todos os dias têm fonte de terceiros. As fontes foram lidas sem abrir o site do ML, que bloqueia agentes no `robots.txt` ([`etica.md`](etica.md) §5). Os detalhes, os códigos e as observações sobre as fontes estão em [`ameacas.md`, §2](ameacas.md#2-calendário-promocional-do-mercado-livre-durante-a-coleta).
+
+| Data | Execuções no dataset | Campanha relatada | Fonte (acesso) |
+|---|---|---|---|
+| 18/11 (qua) | nenhuma | Página de cupons da Black November e Black Friday publicada | [Seletronic](https://seletronic.com.br/cupom-mercado-livre-hoje-black-november-black-friday-2026/) (25/11/2026) |
+| 19/11 (qui) | 2 de madrugada | Cupom de 10% "liberado hoje" (matéria com termos contraditórios) | [MKT Esportivo](https://www.mktesportivo.com/2026/11/cupom-mercado-livre-liberado-hoje-tem-10-com-ate-200-de-desconto-19-11/) (02/12/2026) |
+| 20/11 (sex) | 1 de madrugada e 2 de pico | 20% OFF sem valor mínimo no Esquenta Black Friday | [Seletronic](https://seletronic.com.br/mercado-livre-cupom-desconto-20-off-sem-minimo-lista-especial-esquenta-black-friday/) (02/12/2026) |
+| 21/11 (sáb) | 2 + 2 | R$ 200 OFF em tecnologia e 15% OFF em casa | [Seletronic](https://seletronic.com.br/mercado-livre-novos-cupons-200-off-tecnologia-15-off-casa-black-friday/) (25/11/2026) |
+| 22/11 (dom) | 2 + 2 | Três cupons para todo o site, até R$ 230 OFF | [Seletronic](https://seletronic.com.br/mercado-livre-novos-cupons-ate-230-off-todo-site-black-friday/) (25/11/2026) |
+| 23/11 (seg) | 2 + 2 | 10% OFF acima de R$ 199 | [MKT Esportivo](https://www.mktesportivo.com/2026/11/cupom-mercado-livre-hoje-23-11-ate-100-reais-de-desconto-com-o-cupom-10-off/) (25/11/2026) |
+| 24/11 (ter) | 2 + 2 | 10% OFF "na reta final para a Black Friday" | [MKT Esportivo](https://www.mktesportivo.com/2026/11/cupom-mercado-livre-hoje-24-11-10-de-desconto-com-ate-200-reais-liberados/) (25/11/2026) |
+| 25/11 (qua) | 2 de madrugada | Seis cupons "no esquenta Black Friday" | [MKT Esportivo](https://www.mktesportivo.com/2026/11/cupom-mercado-livre-hoje-25-11-6-codigos-libertados-no-esquenta-black-friday/) (25/11/2026) |
+| 26–28/11 | fora da coleta | Pré Black Friday, **Black Friday (27/11)** e cupons do sábado; só contexto | ver [`ameacas.md`, §2](ameacas.md#depois-da-coleta-só-contexto) |
+
+"2 + 2" = 2 execuções de madrugada e 2 de pico. Os cupons mostram que havia campanha ativa em todos os dias, mas não dizem se as 19 URLs medidas exibiam banners.
 
 ## 8. Limitações
 
@@ -89,3 +145,15 @@ A classificação parte da v1, escrita antes da coleta ([`proposta.md`](proposta
 ## Referências
 
 > _Cada issue acrescenta aqui as referências que citar._
+
+**Calendário promocional (§7.5; #26).** Fontes de terceiros; nenhuma página do Mercado Livre foi aberta.
+
+- Seletronic. Cupons ativos da Black November e da Black Friday 2026, 18/11/2026. <https://seletronic.com.br/cupom-mercado-livre-hoje-black-november-black-friday-2026/>. Acesso em 25/11/2026.
+- MKT Esportivo. "Cupom Mercado Livre liberado hoje tem 10% com até 200 de desconto (19/11)", 19/11/2026. <https://www.mktesportivo.com/2026/11/cupom-mercado-livre-liberado-hoje-tem-10-com-ate-200-de-desconto-19-11/>. Acesso em 02/12/2026.
+- Seletronic. "Cupom Mercado Livre hoje libera 20% OFF sem valor mínimo em lista especial no Esquenta Black Friday", 20/11/2026. <https://seletronic.com.br/mercado-livre-cupom-desconto-20-off-sem-minimo-lista-especial-esquenta-black-friday/>. Acesso em 02/12/2026.
+- Seletronic. Novos cupons de R$ 200 OFF em tecnologia e 15% OFF em casa, 21/11/2026. <https://seletronic.com.br/mercado-livre-novos-cupons-200-off-tecnologia-15-off-casa-black-friday/>. Acesso em 25/11/2026.
+- Seletronic. Novos cupons de até R$ 230 OFF em todo o site, 22/11/2026. <https://seletronic.com.br/mercado-livre-novos-cupons-ate-230-off-todo-site-black-friday/>. Acesso em 25/11/2026.
+- MKT Esportivo. Cupom de 10% OFF disponível em 23/11, 23/11/2026. <https://www.mktesportivo.com/2026/11/cupom-mercado-livre-hoje-23-11-ate-100-reais-de-desconto-com-o-cupom-10-off/>. Acesso em 25/11/2026.
+- MKT Esportivo. "Cupom Mercado Livre hoje (24/11): 10% de desconto com até 200 reais liberados", 24/11/2026. <https://www.mktesportivo.com/2026/11/cupom-mercado-livre-hoje-24-11-10-de-desconto-com-ate-200-reais-liberados/>. Acesso em 25/11/2026.
+- MKT Esportivo. Seis códigos no esquenta Black Friday, 25/11/2026. <https://www.mktesportivo.com/2026/11/cupom-mercado-livre-hoje-25-11-6-codigos-libertados-no-esquenta-black-friday/>. Acesso em 25/11/2026.
+- As demais fontes do calendário (contexto da temporada e 26–28/11) estão em [`ameacas.md`, §2](ameacas.md#2-calendário-promocional-do-mercado-livre-durante-a-coleta).
