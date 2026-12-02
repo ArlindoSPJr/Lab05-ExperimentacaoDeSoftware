@@ -40,11 +40,147 @@ Grupo: integrantes A, B e C · Documento final · Dezembro de 2026
 
 ## 2. Pergunta de pesquisa e caminho
 
-> _Pendente: #27 (A-11) — pergunta de pesquisa e caminho escolhido para respondê-la._
+**Pergunta de pesquisa.**
+
+> O desempenho e a acessibilidade do site do Mercado Livre variam conforme o tipo de página, o perfil de dispositivo e o horário de acesso? E a medição sintética reflete a experiência dos usuários reais?
+
+A pergunta tem duas partes. A primeira trata de três fatores que o grupo controla (tipo de página, perfil e horário) e é respondida pelas hipóteses H1 a H4. A segunda trata da validade da própria medição, isto é, se o que um teste de laboratório mostra se parece com o que o usuário real vive, e é respondida por H5. A segunda parte importa porque decide o que se pode fazer com os números da primeira: se a medição sintética não representa o campo, só as comparações **relativas** (entre perfis, tipos e horários) servem como resultado.
+
+**Caminho escolhido.** O grupo mede o site **de fora**, sem acesso ao código nem à infraestrutura do Mercado Livre (ML), pela API do PageSpeed Insights (PSI), em execuções agendadas no GitHub Actions. A PSI roda o Lighthouse num servidor do Google e devolve, na mesma resposta, dados de campo de usuários reais do Chrome (o CrUX, dos últimos 28 dias). Por isso o desenho combina duas fontes: a medição sintética, que o grupo pode repetir e variar à vontade (perfil, tipo e horário), e o CrUX, que não se controla mas mostra a experiência real e serve de **verificação do instrumento** (H5). As alternativas consideradas foram rodar o Lighthouse localmente e rodá-lo no próprio GitHub Actions. A PSI foi escolhida porque a coleta fica automatizada e versionada e porque ela entrega o CrUX na mesma chamada ([design, §4](superpowers/specs/2026-11-16-mercadolivre-desempenho-acessibilidade-design.md#4-abordagens-consideradas)). O estudo compara só o ML, variando fatores, e não o ML com concorrentes: assim um único software fica sob controle e se reduz o risco de colidir com o objeto de outro grupo.
+
+Como o objeto é um serviço de terceiros em produção, o estudo é um **quase-experimento de campo** ([§4](#4-classificação-nas-7-categorias-de-pesquisa)): o grupo escolhe os fatores e os horários, mas não randomiza as páginas e não controla o sistema.
 
 ## 3. Método
 
-> _Pendente: #27 (A-11) — desenho, GQM, entidades/atributos/escalas, hipóteses e ética._
+Esta seção descreve o que **foi feito**, inclusive onde a coleta se afastou do plano. As escolhas de método foram fixadas antes da coleta, na proposta de 17/11/2026 ([`proposta.md`](proposta.md)), e não mudaram depois de ver os dados. O que mudou na execução está em [3.1.5](#315-o-que-saiu-diferente-do-plano).
+
+### 3.1 Desenho
+
+#### 3.1.1 Objetos, fatores e variáveis
+
+O estudo é um fatorial **3 × 2 × 2** (tipo de página × perfil × horário), com a home do ML como referência descritiva.
+
+| Fator | Níveis | Unidade experimental |
+|---|---|---|
+| Tipo de página | categoria, busca, produto | **URL** (6 por tipo) |
+| Perfil de dispositivo | móvel × desktop (parâmetro `strategy` da PSI) | medição |
+| Horário | pico (execuções das 20h07 e 22h07 BRT) × madrugada (03h07 e 05h07 BRT) | medição |
+
+- **Objetos.** São 19 URLs públicas, escolhidas por critério explícito e registradas antes da coleta em [`config/urls.csv`](../config/urls.csv): 6 categorias, 6 buscas por termo genérico (sem filtros), 6 produtos e a home. O critério de seleção, a data de cada escolha e as URLs reservas dos produtos estão em [`urls-selecao.md`](urls-selecao.md). A home não entra nos testes, só na descritiva. Os resultados valem para essas 19 páginas, e não para o catálogo (ver [§8](#8-limitações)).
+- **Horários.** O pico às 20h07 e 22h07 e a madrugada às 03h07 e 05h07 BRT se apoiam no tráfego agregado do IX.br, que tem pico à noite e vale perto das 4 h ([`proposta.md`](proposta.md#horário-de-pico)). Esse tráfego é uma aproximação do uso residencial de internet no Brasil, e não dado do ML, que o grupo não encontrou. Os disparos ficam no minuto `:07` para fugir da fila do GitHub no início de cada hora. Cada execução é classificada pelo horário **real** de início: pico de 18h a 23h59 e madrugada de 0h a 7h59 (BRT). Uma execução fora dessas faixas é descartada.
+- **Variáveis dependentes (primárias):** LCP (*Largest Contentful Paint*, o tempo até o maior elemento visível aparecer), TTFB (tempo até a primeira resposta do servidor, pela auditoria `server-response-time`) e número de auditorias automáticas de acessibilidade reprovadas. As demais métricas (FCP, Speed Index, TBT, peso, requisições e notas de 0 a 100) são **descritivas** e não entram em teste.
+- **Variáveis independentes:** tipo de página, perfil e horário.
+- **Controladas e registradas em cada linha:** versão do Lighthouse, URL final, status HTTP, horário real de início, posição da URL na ordem sorteada, dia da semana e dados de campo do CrUX ([`dados.md`](dados.md)).
+- **Execução.** Cada execução faz 19 URLs × 2 perfis = 38 chamadas à PSI, **em sequência, em ordem sorteada**, com pelo menos 2 s entre elas e no máximo 2 novas tentativas por chamada com erro. A ordem sorteada evita que a mesma URL seja sempre medida primeiro.
+
+#### 3.1.2 Hipóteses
+
+Todas foram fixadas antes da coleta, são **bilaterais** e passam pela correção de Holm sobre os 5 testes primários, com α = 0,05. H1 e H3 têm uma direção esperada (móvel mais lento; pico mais lento), mas o teste bilateral não descarta o sentido oposto.
+
+| | Hipótese de pesquisa | Métrica | Unidade de análise | Teste e tamanho de efeito |
+|---|---|---|---|---|
+| H1 | O LCP no perfil móvel difere do LCP no desktop | LCP | medição, com efeitos aleatórios de URL e de dia | modelo linear misto em log; razão móvel/desktop com IC 95% |
+| H2 | O LCP difere entre categoria, busca e produto | LCP | URL (mediana por URL, n = 6 por tipo), **perfil móvel** | Kruskal-Wallis, ε², post-hoc de Dunn |
+| H3 | O TTFB no pico difere do TTFB na madrugada | TTFB | medição, com efeitos aleatórios de URL e de dia | modelo linear misto em log; razão pico/madrugada com IC 95% |
+| H4 | O nº de auditorias reprovadas difere entre os tipos | nº de reprovadas | URL (valor mais frequente por URL, n = 6 por tipo), **perfil móvel** | Kruskal-Wallis, ε², post-hoc de Dunn |
+| H5 | O LCP sintético difere do p75 de LCP do CrUX | LCP | par por URL (18 URLs, perfil móvel) | Wilcoxon pareado, Spearman, Bland-Altman e kappa de Cohen nas categorias FAST/AVERAGE/SLOW |
+
+H1 é verdadeira em parte **por construção**, porque o perfil móvel aplica limitação de rede e de CPU; o interesse está no tamanho da diferença, e não só no p-valor. H2 e H4 usam a URL como unidade porque as repetições da mesma URL não são amostras independentes, e tratá-las como tal seria pseudorreplicação.
+
+#### 3.1.3 Plano de análise
+
+1. **Filtro mínimo.** Entram só as linhas de disparos agendados, sem bloqueio, sem erro e dentro de uma das duas janelas. O dataset validado ([`data/processed/dataset.csv`](../data/processed/dataset.csv)) vem de [`scripts/validate.py`](../scripts/validate.py), com as regras de descarte e sinalização de [`proposta.md`](proposta.md#regras-de-validação).
+2. **Modelos mistos (H1 e H3).** `log(métrica) ~ perfil × horário × tipo`, com efeitos aleatórios de URL e de dia e codificação de soma, de modo que o efeito de cada fator é estimado na média dos outros. O efeito sai como **razão** com IC de Wald. Em H1 e H3, a home fica de fora, e os testes usam 827 medições.
+3. **Kruskal-Wallis (H2 e H4).** Aplicado sobre um valor por URL (n = 18, 6 por tipo), com ε² e IC percentil por bootstrap (2.000 reamostragens), e post-hoc de Dunn com Holm.
+4. **Concordância (H5).** Wilcoxon pareado sobre a mediana do LCP sintético de cada URL e o p75 do CrUX da própria URL, mais Spearman, Bland-Altman e kappa nas categorias.
+5. **Correção de Holm** sobre os 5 testes primários.
+6. **Critério dos resíduos.** Se mais de 5% dos resíduos padronizados de um modelo misto passassem de ±3, o p primário viria de um modelo sobre postos alinhados (ART). O critério foi fixado antes de olhar os p-valores.
+7. **Sensibilidade e apoio, fora do Holm:** H2 e H4 repetidos no desktop ([`sensibilidade_desktop.csv`](../analysis/out/sensibilidade_desktop.csv)) e Cliff's delta para perfil e horário sobre as medianas por URL ([`cliffs_delta.csv`](../analysis/out/cliffs_delta.csv)). Esses resultados apoiam a leitura, mas não substituem os testes primários.
+8. **Poder.** Como a duração da coleta era fixa, uma simulação (reaproveitada do Lab 04) estimou o **menor efeito detectável** com poder 0,8: razão de 1,75 no LCP entre tipos (H2), de 1,50 nas reprovadas (H4) e de 1,12 no TTFB entre horários (H3) ([`poder/relatorio.md`](../analysis/out/poder/relatorio.md)). Com 6 URLs por tipo, H2 e H4 só enxergam diferenças grandes.
+
+Os scripts são [`analysis/stats.py`](../analysis/stats.py) e [`analysis/analise.py`](../analysis/analise.py); o relatório gerado está em [`analysis/out/relatorio.md`](../analysis/out/relatorio.md).
+
+#### 3.1.4 Período e volume da coleta
+
+A coleta principal foi de **18/11/2026, 20h07, a 25/11/2026, 05h07 BRT**, e foi encerrada nessa data, sem extensão para a Black Friday ([`proposta.md`](proposta.md#extensão-da-coleta)). O plano previa 4 execuções por dia por 7 dias, ou 28 execuções e 1.064 medições. O dataset validado tem **23 execuções** (10 de pico e 13 de madrugada) e **873 linhas**, de 19/11 a 25/11, com pico só de 20/11 a 24/11 ([`relatorio.md`](../analysis/out/relatorio.md)). A conta fecha: 873 linhas no dataset, 1 excluída e 38 × 5 execuções ausentes somam as 1.064 previstas ([`anomalias.md`](anomalias.md#validação-da-coleta-principal-scriptsvalidatepy-b-7)). Todas as linhas usam o Lighthouse 13.6.0.
+
+#### 3.1.5 O que saiu diferente do plano
+
+| Desvio | O que aconteceu | Como foi tratado |
+|---|---|---|
+| **Execuções perdidas** | 5 das 28 execuções não existem: o `schedule` do GitHub atrasou as duas de pico de 18/11 em 5 a 7 h e não disparou as de 03h07 e 05h07 de 19/11; na noite seguinte, disparou só duas vezes e só a das 05h07 foi medida ([`anomalias.md`](anomalias.md), anomalias 1 e 2) | As duas execuções atrasadas ficam no dataset com a janela do horário **real** (madrugada de 19/11). Nenhuma execução foi imputada. O resultado é um painel desbalanceado: 10 de pico × 13 de madrugada |
+| **Agendador externo** | O `schedule` do GitHub se mostrou pouco confiável. Desde 19/11 cada horário ganhou várias tentativas, com um porteiro que mede só a primeira dentro de 60 min do horário nominal, e desde 20/11 os disparos vieram de um agendador externo que aciona o mesmo workflow ([`agendador.md`](agendador.md)). Das 23 execuções do dataset, 20 são de `gatilho=agendador` e 3 de `schedule` | O horário real de cada execução é gravado, e a janela vem dele. O desenho de medição não mudou |
+| **CPU do perfil móvel** | O plano previa CPU 4× mais lenta. A PSI fixa o perfil móvel em 4G lento simulado (150 ms de RTT, 1.638,4 kb/s) e CPU **1,2×**, e não permite mudar isso ([`dados.md`](dados.md)) | O fator é chamado de **perfil**, e não de "celular". Só se usam comparações relativas (ver [3.4](#34-armadilhas-de-medição)) |
+| **Piloto incorporado** | As primeiras execuções serviram de piloto e também compõem o dataset: as 2 execuções da noite de 18→19/11 ([`entrega-s1s2.md`](entrega-s1s2.md#piloto-incorporado)) | O piloto só calibrou a variância da simulação de poder; o desenho e os testes não mudaram |
+| **Exclusões** | 1 linha excluída de 874 (`cat-3`, móvel, pico de 20/11, erro 400 da PSI depois de 3 tentativas, regra D2). Uma execução às 20h07 de 25/11, depois do fim da coleta, ficou fora do dataset pelo recorte de datas | Registradas em [`anomalias.md`](anomalias.md) (anomalia 3). Nenhuma linha foi bloqueada nem precisou de URL reserva |
+
+### 3.2 GQM
+
+Seguindo o template de Basili, o objetivo do estudo é:
+
+| Elemento | Preenchimento |
+|---|---|
+| Analisar | o site do Mercado Livre (mercadolivre.com.br) |
+| com o propósito de | caracterizar e comparar |
+| com respeito a | desempenho de carregamento e acessibilidade |
+| do ponto de vista | do usuário final |
+| no contexto de | páginas públicas (categoria, busca, produto e home) medidas com perfis móvel e desktop, em horários de pico e de madrugada |
+
+| Pergunta | Métricas | Hipótese |
+|---|---|---|
+| Q1. O perfil de dispositivo afeta o carregamento? | **LCP** (primária); FCP, Speed Index e TBT (descritivas) | H1 |
+| Q2. O tipo de página afeta o desempenho? | **LCP** (primária); peso e nº de requisições (descritivas) | H2 |
+| Q3. O horário de pico piora a resposta do servidor? | **TTFB** (primária) | H3 |
+| Q4. Quantas barreiras de acessibilidade existem e onde? | **Nº de auditorias reprovadas** (primária); nota de acessibilidade (descritiva) | H4 |
+| Q5. A medição sintética reflete a experiência dos usuários reais? | LCP sintético × p75 de LCP do CrUX; categoria do CrUX | H5 |
+
+As métricas primárias foram escolhidas antes da coleta, e de propósito nenhuma é uma nota de 0 a 100 (ver [3.4](#34-armadilhas-de-medição)). Como complemento descritivo, o estudo calcula o SLI "fração das medições com LCP ≤ 2,5 s", derivado do limiar "bom" dos Core Web Vitals ([web.dev, LCP](https://web.dev/articles/lcp), acesso em 17/11/2026). Ele não entra em teste e não é lido como retrato do usuário (ver [§8](#8-limitações)).
+
+### 3.3 Entidades, atributos e escalas
+
+| Métrica | Entidade | Atributo | Direta / derivada | Escala | Estatísticas permitidas |
+|---|---|---|---|---|---|
+| TTFB | Recurso (infraestrutura do ML) | Externo: tempo de resposta do servidor | Direta | Razão | Todas (razões, média geométrica, testes paramétricos ou não) |
+| LCP, FCP, Speed Index, TBT | Produto (página web) | Externo: tempo percebido | **Derivada**: a PSI simula a limitação de rede e CPU a partir de um carregamento | Razão | Todas, analisadas em escala log |
+| Peso total, nº de requisições | Produto (página web) | Interno: tamanho | Direta | Razão | Todas |
+| Nº de auditorias de acessibilidade reprovadas | Produto (página web) | Externo: barreiras detectáveis automaticamente | Direta (**contagem**) | Razão, discreta | Mediana, contagens, testes de postos |
+| Nota de desempenho e de acessibilidade (0–100) | Produto | Externo, agregado | **Derivada** (soma ponderada de curvas) | Tratada como **ordinal** | Mediana, percentis, testes de postos. **Sem médias** |
+| Categoria do CrUX (FAST/AVERAGE/SLOW) | Produto em uso | Externo: experiência do usuário | Derivada (p75 de campo) | Ordinal | Moda, proporções, kappa |
+| p75 de LCP do CrUX | Produto em uso | Externo | Derivada (agregação de 28 dias) | Razão | Comparação pareada |
+
+Consequências para a análise:
+
+- Os tempos (razão) são analisados em escala log, e os efeitos saem como **razões** ("3,6 vezes mais lento"), que não dependem da unidade.
+- A contagem de reprovadas é uma contagem de auditorias, **não** uma nota contínua de acessibilidade: quase não varia entre repetições da mesma URL, por isso H4 usa testes de postos sobre um valor por URL.
+- As notas e a categoria do CrUX só aceitam mediana, percentis, proporções e testes de postos ou de concordância.
+
+**Mapeamento na ISO/IEC 25010 (versão 2023).** Fonte: [ISO, ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html), acesso em 17/11/2026.
+
+| Característica | Subcaracterística | Métricas do estudo |
+|---|---|---|
+| Eficiência de desempenho | Comportamento temporal | TTFB, LCP, FCP, Speed Index, TBT |
+| Eficiência de desempenho | Utilização de recursos | Peso total, nº de requisições |
+| Capacidade de interação (que substitui "usabilidade" da versão 2011) | Inclusividade e assistência ao usuário | Nº de auditorias reprovadas, por tipo; nota de acessibilidade |
+
+### 3.4 Armadilhas de medição
+
+As três armadilhas do curso se aplicam ao estudo, e cada uma tem uma resposta no método. As ameaças correspondentes estão em [§7.3](#73-construto).
+
+- **Lei de Goodhart** (quando uma medida vira meta, deixa de ser boa): a nota do Lighthouse é uma meta comum de equipes de front-end e pode ser melhorada com otimizações voltadas ao teste. Por isso as notas **não** são métricas primárias: o estudo testa tempos em ms e contagens, e confronta o LCP sintético com o CrUX (H5).
+- **Lei de Campbell** (quanto mais um indicador guia decisões, mais ele é pressionado e distorcido): se a nota de acessibilidade guiasse decisões de produto, corrigiria-se só o que a ferramenta detecta. O estudo olha a contagem de auditorias reprovadas **por tipo de página**, e não só a nota, e fixou o critério de seleção das URLs antes da coleta, para que o próprio grupo não escolhesse páginas "boas" para o resultado.
+- **Falácia de McNamara** (ficar só com o que é fácil de medir): as auditorias automáticas cobrem só parte do WCAG, e o perfil móvel é uma simulação, não um celular real. Por isso o documento declara que **nota e contagem de auditorias não são conformidade com o WCAG** e lista o que não é medido em [§8](#8-limitações).
+
+### 3.5 Ética
+
+As regras completas, com os `robots.txt` lidos e a conferência URL a URL, estão em [`etica.md`](etica.md) (registro de 18/11/2026).
+
+- **`robots.txt`.** Os `robots.txt` dos 3 hosts (`www.`, `lista.` e `produto.mercadolivre.com.br`) foram lidos antes da coleta. Nenhuma das 25 URLs de `config/urls.csv` (as do estudo e as reservas) é proibida para `User-agent: *`, e nenhuma regra nomeia o PSI ou o Lighthouse. Quem carrega as páginas na coleta é a infraestrutura do Google, e o código do grupo não baixa páginas do ML, mas o grupo tratou a PSI como um robô seu e só pediu URLs permitidas.
+- **No máximo 1 requisição por segundo.** As chamadas são sequenciais, com pelo menos 2 s entre elas, o que dá cerca de 0,0018 req/s por site em média. Esse é o limite do enunciado, cumprido com folga.
+- **Sem teste de carga ou estresse.** O volume é fixo (38 chamadas por execução, 4 execuções por dia) e não foi aumentado para ganhar amostra.
+- **Sem dados pessoais e sem login.** Só páginas públicas de catálogo. As capturas de tela são removidas do JSON do Lighthouse antes de publicar, a chave da API fica só num segredo do GitHub, e os JSONs brutos ficam numa release do repositório, fora do git ([`dados.md`](dados.md)).
+- **Bloqueios.** Se a PSI fosse levada a uma tela de captcha, login ou erro, a linha seria marcada como bloqueada e descartada. Nunca se tentou contornar um captcha. Nenhuma linha foi bloqueada.
+- **Limitação declarada: agentes de IA abriram páginas do ML.** Os três hosts do ML proíbem `ClaudeBot` e `Claude-User` no `robots.txt`. Em 17 e 18/11/2026, um agente Claude abriu páginas do ML pelo Chrome de um integrante, na seleção das URLs e na leitura dos `robots.txt`; o navegador envia o User-Agent normal do Chrome, e não o de Claude, mas o pedido do site alcança esse uso em espírito. Em 18/11/2026, às 19h13 BRT, um integrante autorizou um agente a fazer 1 chamada à PSI para a home, para gerar dados de teste; nesse caso quem carregou a página foi o Google. Desde então nenhum agente de IA abre páginas do ML: o que é preciso ver no site é feito à mão por um integrante, e as fontes do calendário promocional ([§7.5](#75-calendário-promocional-da-coleta)) foram lidas sem abrir o site. Detalhes e datas em [`etica.md`, §5](etica.md#5-achado-bloqueio-a-claudebot-e-claude-user).
+- **Termos de uso.** Os Termos e Condições Gerais do ML **não foram lidos na fonte oficial**, e nenhuma cláusula é citada como confirmada. A leitura do grupo é que medir desempenho e acessibilidade por um carregamento da PSI, sem conta e sem guardar o conteúdo dos anúncios, fica fora do alvo de uma cláusula contra robôs e scraping, mas isso é uma interpretação ([`etica.md`, §6.1](etica.md#61-mercado-livre--termos-e-condições-gerais-de-uso-do-site)). Pelos Termos de Serviço das APIs do Google, guardar o JSON do Lighthouse também é uma interpretação do grupo (métricas e auditorias são o propósito da API).
 
 ## 4. Classificação nas 7 categorias de pesquisa
 
