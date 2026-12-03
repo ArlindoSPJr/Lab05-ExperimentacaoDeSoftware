@@ -8,6 +8,7 @@ O grupo mede, de fora e como um usuário comum, o **desempenho** e a **acessibil
 
 O objeto de estudo é o site em operação. GitHub e GitHub Actions são só instrumentos de coleta. A coleta respeita no máximo 1 requisição por segundo, o `robots.txt` e os termos de uso, e não usa login nem coleta dados pessoais ([`docs/etica.md`](docs/etica.md)).
 
+- **Dashboard da apresentação (Streamlit):** **https://lab05-mercadolivre.streamlit.app/** (código em [`dashboard/app.py`](dashboard/app.py); para rodar localmente: `streamlit run dashboard/app.py`)
 - **Documento final:** [`docs/documento-final.md`](docs/documento-final.md)
 - **Design do estudo:** [`docs/superpowers/specs/2026-11-16-mercadolivre-desempenho-acessibilidade-design.md`](docs/superpowers/specs/2026-11-16-mercadolivre-desempenho-acessibilidade-design.md)
 - **Kanban (GitHub Projects):** **https://github.com/users/ArlindoSPJr/projects/7**
