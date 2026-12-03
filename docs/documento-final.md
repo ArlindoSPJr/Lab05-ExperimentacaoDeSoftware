@@ -1,19 +1,3 @@
-<!--
-Quem preenche cada seção (S03):
-- §1 Software estudado e evidências ........ #33 (C-9)
-- §2 Pergunta de pesquisa e caminho ........ #27 (A-11)
-- §3 Método ................................. #27 (A-11)
-- §4 Classificação nas 7 categorias ........ #26 (A-10)
-- §5 Resultados ............................. #29 (B-10)
-- §6 Reaproveitamento dos Labs 01–04 ....... #29 (B-10)
-- §7 Ameaças à validade e calendário ....... #26 (A-10)
-- §8 Limitações ............................. #27 (A-11)
-- §9 O que o estudo mostrou? ................ #27 (A-11)
-- §10 O que isso significa para quem usa? ... #32 (C-8)
-- Referências: cada issue acrescenta as que citar.
-Ao preencher uma seção, troque o marcador "Pendente" pelo conteúdo.
--->
-
 # Desempenho e acessibilidade do site do Mercado Livre: um estudo de medição externa
 
 Lab05 — Experimento em Software Real · Laboratório de Experimentação de Software · Engenharia de Software · PUC Minas
@@ -36,7 +20,23 @@ Grupo: integrantes A, B e C · Documento final · Dezembro de 2026
 
 ## 1. Software estudado e evidências
 
-> _Pendente: #33 (C-9) — software, evidências de real, em operação e alto impacto (números, links e datas de acesso)._
+O objeto de estudo é o site **<https://www.mercadolivre.com.br/>**, o Mercado Livre no Brasil, operado pela MercadoLibre, Inc. (Nasdaq: MELI). O enunciado pede um software **real**, **em operação** e de **alto impacto**, com números e fontes. As evidências completas, com as regras seguidas, estão em [`evidencias.md`](evidencias.md) e, para a audiência, em [`impacto-fontes.md`](impacto-fontes.md). "mi" = milhões; "bi" = bilhões; valores monetários em dólares americanos, como a empresa publica.
+
+| Critério | Evidência | Número | Fonte | Acesso |
+|---|---|---|---|---|
+| **Real** | Site oficial, público, acessível sem login | — | <https://www.mercadolivre.com.br/> | 17/11/2026 |
+| **Real** | Portal oficial de documentação para desenvolvedores (APIs, gestão de aplicações), com "Copyright © 2026 Mercado Livre Brasil Ltda." | — | [developers.mercadolivre.com.br](https://developers.mercadolivre.com.br/pt_br/api-docs-pt-br) | 18/11/2026 |
+| **Real** | Empresa de capital aberto, com página de Relações com Investidores | listada na Nasdaq como MELI | [investor.mercadolibre.com](https://investor.mercadolibre.com/) | 18/11/2026 |
+| **Em operação** | Resultado do 3º trimestre de 2026 (trimestre encerrado em 30/09/2026), divulgado em 04/11/2026 | receita de **US$ 10,75 bi** no 3T26, +45% sobre o 3T25 (total da América Latina) | [SEC, Form 8-K, anexo 99.1](https://www.sec.gov/Archives/edgar/data/0001099590/000109959026000027/meli-20260930xex991.htm); [comunicado de 04/11/2026](https://news.mercadolibre.com/en/financial-results-3erd-quarter-2026) | 18/11/2026 |
+| **Em operação** | App oficial atualizado recentemente na Google Play | "Atualizado em 18 de nov. de 2026" | [Google Play](https://play.google.com/store/apps/details?id=com.mercadolibre&hl=pt_BR&gl=BR) | 18/11/2026 |
+| **Em operação** | Dados de usuários reais do Chrome (CrUX) para a home, nos últimos 28 dias, com "muitas amostras" | Core Web Vitals aprovadas no celular; p75: LCP 2,2 s, INP 164 ms, CLS 0,01 | PageSpeed Insights web; captura em [`img/crux-2026-11-17.png`](img/crux-2026-11-17.png) | 17/11/2026 |
+| **Alto impacto** | Volume bruto de mercadorias (GMV) no 3T26 | **US$ 22,8 bi** no trimestre, +38% sobre o 3T25 (total da América Latina) | SEC 8-K e comunicado (acima) | 18/11/2026 |
+| **Alto impacto** | Compradores únicos ativos no 3T26 | **≈ 94 mi** (+22% a/a); 867 mi de itens vendidos (total da América Latina) | SEC 8-K e comunicado (acima) | 18/11/2026 |
+| **Alto impacto** | Receita no Brasil, o único recorte por país em valor absoluto | **US$ 6,0 bi** no 3T26, cerca de 56% do total | SEC 8-K, tabela de segmentos | 18/11/2026 |
+| **Alto impacto** | Visitas mensais ao site vindas do Brasil (estimativas de painel de terceiros) | **≈ 175 a 280 mi** de visitas por mês; #1 em "Marketplace" no Brasil | [Similarweb](https://www.similarweb.com/website/mercadolivre.com.br/), [Semrush](https://www.semrush.com/website/mercadolivre.com.br/overview/), [Conversion](https://www.conversion.com.br/wp-content/uploads/2026/01/Janeiro-26-Relatorio-Setores-do-E-commerce-no-Brasil.pdf) ([`impacto-fontes.md`](impacto-fontes.md)) | 02/12/2026 |
+| **Alto impacto** | Downloads do app oficial na Google Play (mundial) | **500 mi+** downloads; 28,4 mi de avaliações | Google Play (acima) | 18/11/2026 |
+
+**Limites dessas evidências.** O MercadoLibre não publica GMV nem compradores únicos por país; o único valor absoluto do Brasil é a receita, que não deve ser convertida em "GMV do Brasil" nem em "compradores do Brasil". A audiência vem de painéis de terceiros, que discordam entre si (por isso a faixa de 175 a 280 mi), e conta visitas, e não pessoas. Os downloads são mundiais e não equivalem a usuários ativos. Mesmo assim, as três condições ficam bem sustentadas: o site é público e mantido por uma empresa listada, recebeu dados de campo e atualizações na semana do estudo e movimenta dezenas de bilhões de dólares e centenas de milhões de visitas por mês.
 
 ## 2. Pergunta de pesquisa e caminho
 
@@ -387,7 +387,7 @@ Esta seção resume as ameaças. A tabela completa, com as 21 ameaças, o result
 | "Perfil móvel" é limitação simulada (4G lento e CPU 1,2×), não um celular real | A razão de 3,58 em H1 mede o perfil da PSI, não um celular real | Chamar o fator de *perfil*; usar só comparações relativas |
 | TTFB pequeno e ruidoso, provavelmente de borda (CDN) | Medianas de 9 a 28 ms nos tipos testados; H3 sem efeito | Ler H3 como TTFB visto do ponto de teste, não como carga do back-end |
 | LCP sintético × usuário real | Confirmado por H5: 1.964 ms acima do p75 do CrUX, ρ = 0,046, kappa = −0,095 | Sintético só para comparar fatores; CrUX como referência de campo |
-| Contagem de reprovadas trata auditorias diferentes como iguais | H4 mostra menos regras violadas nas categorias, não "mais acessível" | Ler H4 como contagem. **Sugestão não executada:** listar as auditorias reprovadas por tipo |
+| Contagem de reprovadas trata auditorias diferentes como iguais | H4 mostra menos regras violadas nas categorias, não "mais acessível" | Ler H4 como contagem. As auditorias reprovadas por tipo foram listadas na [§10.2](#102-barreiras-de-acessibilidade) ([`auditorias_por_tipo.csv`](../analysis/out/impacto/auditorias_por_tipo.csv)) |
 | Nota ≠ WCAG; Goodhart, Campbell e McNamara | Sem mudança: nenhuma métrica primária é nota | Métricas brutas como primárias; declarar o que não é medido |
 
 ### 7.4 Externa
@@ -431,7 +431,7 @@ Esta seção reúne o que limita o estudo como um todo. A tabela das 21 ameaças
 - **Instrumento.** Só há uma ferramenta (Lighthouse, pela PSI, na versão 13.6.0), e o estudo não a comparou com outra. A PSI não devolve o título da página, e o campo `titulo` ficou vazio em todas as linhas, então não há como saber, pelos dados, se uma página exibia um banner de campanha. O grupo também **não viu** as páginas durante a coleta, porque nenhum agente de IA pode abrir o site do ML ([§3.5](#35-ética)).
 - **Checagem de localização.** A comparação entre a PSI web disparada do Brasil e a API foi feita só com a home e mistura a origem com o horário (as execuções do Actions foram de madrugada e as manuais, de manhã), então não separa o efeito do local do teste ([`dados.md`](dados.md)).
 - **Piloto incorporado.** As duas primeiras execuções serviram de piloto e também compõem o dataset. Isso não altera o desenho nem os testes, mas a variância que calibrou a simulação de poder vem de poucas execuções e de poucos dias.
-- **Sugestões não executadas.** (a) H3 só com 20/11 a 24/11; (b) a lista das auditorias reprovadas por tipo, que diria **quais** regras falham em cada tipo de página. Ambas estão registradas em [`ameacas.md`](ameacas.md) e não entram nas conclusões.
+- **Sugestão não executada.** H3 só com 20/11 a 24/11, registrada em [`ameacas.md`](ameacas.md), que não entra nas conclusões. A outra sugestão, listar **quais** auditorias falham em cada tipo de página, foi feita na [§10.2](#102-barreiras-de-acessibilidade) ([`auditorias_por_tipo.csv`](../analysis/out/impacto/auditorias_por_tipo.csv)).
 - **Ética e termos.** Agentes de IA abriram páginas do ML em 17 e 18/11/2026 e fizeram uma chamada à PSI para a home em 18/11 (descritos em [§3.5](#35-ética)), apesar do bloqueio a `ClaudeBot` e `Claude-User` no `robots.txt`. Os Termos e Condições Gerais do ML **não foram lidos na fonte oficial**, então não se pode afirmar que a medição automatizada esteja fora de todas as cláusulas, e guardar o JSON do Lighthouse segue uma interpretação do grupo dos termos das APIs do Google ([`etica.md`](etica.md)).
 - **Fontes do calendário.** O calendário promocional vem de sites de terceiros (cupons), não do ML. As fontes de 18/11 e de 19/11 são fracas ([§7.5](#75-calendário-promocional-da-coleta)).
 
@@ -535,7 +535,7 @@ Esta seção traduz os resultados da [§5](#5-resultados) em números do mundo r
 
 Os seis limites fixados no design (§5.11), cada um ligado à lista completa da [§8.3](#83-o-que-não-é-possível-afirmar-a-partir-dos-resultados):
 
-1. **A experiência real em redes móveis brasileiras.** A medição é sintética, feita num datacenter da América do Norte; as horas de espera da §10.1 são uma diferença entre perfis, e não o tempo que o brasileiro espera (§8.3, itens 1 e 7).
+1. **A experiência real em redes móveis brasileiras.** A medição é sintética, feita num datacenter da América do Norte; as horas de espera da §10.1 são uma diferença entre perfis, e não o tempo que o brasileiro espera (§8.3, itens 1, 7 e 10).
 2. **Nada sobre páginas logadas, checkout ou o app nativo.** O estudo mediu 19 páginas públicas do site; o app (cerca de 30% das visitas do setor) ficou fora (§8.3, item 7).
 3. **A causa das diferenças.** O estudo não sabe por que o celular é tão mais lento, por que as categorias têm menos barreiras nem se algum deploy do ML mudou algo (§8.3, item 5).
 4. **Generalização para outras semanas.** A coleta caiu toda no esquenta da Black Friday de 2026; os números não valem para o resto do ano (§8.3, itens 6 a 8).
