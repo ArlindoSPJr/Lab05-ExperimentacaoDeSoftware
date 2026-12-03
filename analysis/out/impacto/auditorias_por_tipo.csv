@@ -1,0 +1,9 @@
+auditoria,categoria,busca,produto,total_urls,quem_e_afetado
+color-contrast,6,6,6,18,baixa visão
+target-size,6,6,6,18,dificuldade motora nos membros superiores (alvos de toque pequenos)
+link-name,0,3,6,9,usuários de leitor de tela (links sem nome)
+label-content-name-mismatch,0,3,4,7,usuários de leitor de tela e de comando de voz
+heading-order,0,6,0,6,usuários de leitor de tela; dificuldade de concentração ou compreensão (estrutura)
+aria-prohibited-attr,0,5,0,5,usuários de leitor de tela
+label,0,0,2,2,usuários de leitor de tela; dificuldade de compreensão (campos sem rótulo)
+link-in-text-block,1,0,1,2,baixa visão e daltonismo (link distinguido só pela cor)
